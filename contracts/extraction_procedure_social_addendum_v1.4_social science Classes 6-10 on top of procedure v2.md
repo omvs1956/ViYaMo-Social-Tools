@@ -409,3 +409,6 @@ Gate implications (code — gate 2.19, separate approval): new VOCAB terms 'disp
 'map truncated in source', 'printed key contradicts fact', 'match key in label form', 'match key value not among
 column-B items', 'options printed with numeric labels', 'ordering key in label form', 'duplicate of'; difficulty_source enum; answer_map_label_source enum; map-block completeness
 when a map stimulus/asset is present; match answers in pair form; one figure representation; option count.
+
+## Amendment v1.5 (2026-10-17, Yash go) — marks_source `section_default`
+Marks set by question-type default where the source prints none (relay of 2026-10-17: one-line types 1 · sa 2 · la 3 · map 5; printed values never overwritten; marks_source `section_default` so printed and defaulted stay distinguishable). Gate 2.20 adds the value to MARKS_SOURCE. Additive only.

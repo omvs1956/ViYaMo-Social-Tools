@@ -17,7 +17,9 @@ the content sample against the printed page remains the coordinator's.
 import argparse, hashlib, json, os, re, sys, unicodedata
 from collections import Counter
 
-GATE_VERSION = "2.19"
+GATE_VERSION = "2.20"
+# 2.20 (2026-10-17, Yash go): MARKS_SOURCE += "section_default" — marks stamped by question-type default where the source
+# prints none (QP-module marks relay 2026-10-17). Additive; printed values keep their original marks_source.
 # 2.19 (2026-10-08, Yash go): social addendum v1.4 §14 vocabulary + structural checks. Additive: new VOCAB terms are
 # contract-keyed to 1.7; structural checks FAIL only for units whose procedure_file names addendum v1.4+, WARN otherwise.
 # contract_version -> (log in force, contract filename stem)
@@ -32,7 +34,7 @@ TYPES_17 = TYPES_16 | {"composition"}
 TYPES = {"mcq", "mcq_multi", "true_false", "vsa", "sa", "la", "numeric", "ordering", "fill", "match"}
 STATES = {"EXTRACTED", "VALIDATED", "FIGURED", "REVIEW-READY", "STOPPED"}
 DIFF = {"easy", "average", "difficult"}
-MARKS_SOURCE = {"section_header", "unit_table", "blueprint_table", "same_form_elsewhere", "section_table", "unassigned", "subpart_sum"}
+MARKS_SOURCE = {"section_header", "unit_table", "blueprint_table", "same_form_elsewhere", "section_table", "unassigned", "subpart_sum", "section_default"}
 ROLES = {"figure", "answer_diagram", "page", "table", "map_outline"}
 QUALITY = {"ok", "low"}
 SOURCES = {"lba", "board_qb", "mqp", "board_paper", "textbook", "generated", "template"}
