@@ -17,7 +17,13 @@ the content sample against the printed page remains the coordinator's.
 import argparse, hashlib, json, os, re, sys, unicodedata
 from collections import Counter
 
-GATE_VERSION = "2.20"
+GATE_VERSION = "2.21"
+# 2.21 (2026-11-27, Yash go, EVS 3-5 run): T-E1 — a true_false / yes_no answer with option_id null, and a match answer stored as
+# empty text, PASS when the question carries an unkeyed flag ('shifted numbering', 'no answer printed', 'key belongs to another
+# paper version', 'displacement boundary'), the same exemption MCQ had since 1.6; the 1.6-a2 contradiction (match text both
+# needing and forbidding 'match key not in pair form') is resolved in favour of the unkeyed flag. T-E2 — VOCAB_19_NEW += four
+# terms: 'printed key doubted', 'option label restored from text-layer artefact', 'difficulty tag printed as Medium',
+# 'answer amended at tb-review'. Additive; no existing PASS changes.
 # 2.20 (2026-10-17, Yash go): MARKS_SOURCE += "section_default" — marks stamped by question-type default where the source
 # prints none (QP-module marks relay 2026-10-17). Additive; printed values keep their original marks_source.
 # 2.19 (2026-10-08, Yash go): social addendum v1.4 §14 vocabulary + structural checks. Additive: new VOCAB terms are
@@ -78,6 +84,11 @@ VOCAB_19_NEW = ["displaced key", "numbering label misprint", "map truncated in s
                 "match key in label form", "match key value not among column-B items", "options printed with numeric labels",
                 "ordering key in label form", "answer-map labels printed in Kannada"]
 REVIEW_BLOCKING_19 = REVIEW_BLOCKING_17 | {"printed key contradicts fact"}
+# 2.21 T-E2 (EVS Class 5, R-E4; tb-review 2026-10) — additive vocabulary
+VOCAB_19_NEW += ["printed key doubted", "option label restored from text-layer artefact", "difficulty tag printed as Medium",
+                 "answer amended at tb-review"]
+# 2.21 T-E1 — flags under which an answer may be empty (option_id null / empty text) for mcq, true_false, yes_no and match
+UNKEYED_FLAGS = {"shifted numbering", "no answer printed", "key belongs to another paper version", "displacement boundary"}
 # a displaced-key flag must name the lane, the printed label AND the verifying control revision; anything less blocks review
 DISPLACED_FORM = re.compile(r"^displaced key — paired by (position|content) to printed key label \S+; coordinator-verified \(control rev \d+\)")
 DIFF_SOURCES = {"printed", "section_header", "table", "reviewer", "none", "unassigned"}  # unassigned: only with difficulty null
@@ -600,7 +611,8 @@ def check_unit(u: dict, path: str, images_dir: str | None, rep: Report):
                     rep.F(qid, f"answer.option_id {a.get('option_id')!r} does not resolve to an option")
         if t in ("true_false", "yes_no"):
             allowed = ("true", "false") if t == "true_false" else ("yes", "no")
-            if kind == "option" and a.get("option_id") not in allowed:
+            _unkeyed = UNKEYED_FLAGS & set(fl_prefixes)  # 2.21 T-E1
+            if kind == "option" and a.get("option_id") not in allowed and not (a.get("option_id") is None and _unkeyed):
                 rep.F(qid, f"{t} option_id must be one of {allowed}")
             if t == "yes_no" and kind == "text":
                 v = str(a.get("value") or "").strip()
@@ -620,7 +632,7 @@ def check_unit(u: dict, path: str, images_dir: str | None, rep: Report):
                 if not isinstance(pairs, list) or not pairs or not all(isinstance(p, dict) and "left" in p and "right" in p for p in pairs):
                     rep.F(qid, "match answer must be pairs: [{left, right}]")
             elif kind == "text":
-                unpaired_match = {"shifted numbering", "displacement boundary", "no answer printed"} & set(fl_prefixes)
+                unpaired_match = UNKEYED_FLAGS & set(fl_prefixes)  # 2.21 T-E1
                 has_pairflag = "match key not in pair form" in fl_prefixes
                 if cv in ("1.6", "1.7", "1.8") and unpaired_match and has_pairflag:
                     rep.F(qid, "a displaced or unprinted match key carries only its defect flag — drop 'match key not in pair form' (1.6-a2)")
@@ -658,8 +670,8 @@ def check_unit(u: dict, path: str, images_dir: str | None, rep: Report):
             prs = a.get("pairs")
             if kind == "match" and (not isinstance(prs, list) or not prs or any(not (isinstance(pp, dict) and pp.get("left") and pp.get("right")) for pp in prs)):
                 rep.F(qid, "match answer must be pairs [{left,right}] with both sides non-empty")
-            if kind == "text" and "match key not in pair form" not in fl_prefixes:
-                S(qid, "match answered as text without flag 'match key not in pair form'")
+            if kind == "text" and "match key not in pair form" not in fl_prefixes and not (UNKEYED_FLAGS & set(fl_prefixes)):
+                S(qid, "match answered as text without flag 'match key not in pair form'")  # 2.21 T-E1: unkeyed match exempt
         _assets = q.get("assets") or []
         has_ans_map = any(x.get("role") == "answer_diagram" for x in _assets) and bool(MAP_STEM.search(text or ""))
         mp = q.get("map")
